@@ -12,7 +12,8 @@ class forthewin::libreoffice7::config (
   Enum['none', 'system'] $proxy_type = 'system',
   Boolean $use_hw_accel = false,
   Boolean $use_skia = false,
-  Boolean $verbose = $forthewin::libreoffice7::verbose
+  Boolean $verbose = $forthewin::libreoffice7::verbose,
+  Boolean $disable_online_update = false
   ) {
 
   $basereg = 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\LibreOffice'
@@ -56,6 +57,7 @@ class forthewin::libreoffice7::config (
     info("[${trusted[certname]}] onlyif_hkcu               = ${onlyif_hkcu}")
     info("[${trusted[certname]}] onlyif_hklm               = ${onlyif_hklm}")
     info("[${trusted[certname]}] unless_hklm               = ${unless_hklm}")
+    info("[${trusted[certname]}] disable_online_update     = ${disable_online_update}")
   }
 
   # Remover as configurações do registro em HKEY_CURRENT_USER evita sobreposição
@@ -184,4 +186,10 @@ class forthewin::libreoffice7::config (
     type  => 'string',
   }
 
+  if($disable_online_update) {
+    file { "C:\\Program Files\\LibreOffice\\share\\registry\\disable-online-update.xcd":
+      ensure => present,
+      source => 'puppet:///modules/forthewin/libreoffice/disable-online-update.xcd',
+    }
+  }
 }
