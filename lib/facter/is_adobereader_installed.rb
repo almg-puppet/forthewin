@@ -84,3 +84,51 @@ Facter.add("adobeacrobatdc_version") do
     version
   end
 end
+
+Facter.add("is_adobereaderdc_x64_installed") do
+  confine :os do |os|
+    os['name'] == 'windows'
+  end
+  setcode do
+    if File.file?('C:/Program Files/Adobe/Acrobat DC/Acrobat/Acrobat.exe')
+        true
+    else
+        false
+    end
+  end
+end
+
+Facter.add('adobereaderdc_x64_version') do
+  confine :os do |os|
+    os['name'] == 'windows'
+  end
+
+  setcode do
+    require 'win32/registry'
+    version = nil
+    paths = [
+      'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+      'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+    ]
+
+    paths.each do |reg_path|
+      begin
+        Win32::Registry::HKEY_LOCAL_MACHINE.open(reg_path, Win32::Registry::KEY_READ | 0x0100) do |reg|
+          reg.each_key do |key|
+            subkey = reg.open(key)
+            name = subkey['DisplayName'] rescue nil
+            if name && name.include?('Adobe Acrobat')
+              version = subkey['DisplayVersion'] rescue nil
+              break
+            end
+          end
+        end
+      rescue Win32::Registry::Error
+        next
+      end
+      break if version
+    end
+
+    version
+  end
+end
