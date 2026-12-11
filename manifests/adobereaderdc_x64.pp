@@ -68,7 +68,6 @@ if $is_adobereaderdc_installed {
   exec { $package_title:
     command => $base_install_exec_command,
     returns => [0, 3010],
-    require => Package[$reader_uninstall_title],
   }
 } elsif $is_adobereaderdc_x64_installed {
     # Force downgrade to base version when requested and installed version is greater than target version
