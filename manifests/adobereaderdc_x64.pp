@@ -60,21 +60,11 @@ class forthewin::adobereaderdc_x64 (
   $language = $lang ? {'pt_BR' => ' - Português', default => ''}
   $package_title = "Adobe Reader ${product} ${base_version}"
   $package_name = "Adobe Acrobat Reader${language}"
-  $base_install_exec_command = "\"${base_installer}\" /sAll /rs"
+  $base_install_exec_command = "\"${base_installer}\" /sAll /rs /msi EULA_ACCEPT=YES"
 
-# Se Abode 32 bits instalado, desinstalada e instala a versão 64 bits
+
 if $is_adobereaderdc_installed {
-  
-  # Desinstala a versão 32 bits
-  $reader_uninstall_title = "${package_title} (uninstall)"
-  if $verbose {
-      info("[${trusted[certname]}] reader_uninstall_title = ${reader_uninstall_title}")
-  }
-  package { $reader_uninstall_title:
-    name   => $package_name,
-    ensure => absent,
-  }
-
+  # Se abode 32 bits instalado, instala a versão 64 bits
   exec { $package_title:
     command => $base_install_exec_command,
     returns => [0, 3010],
