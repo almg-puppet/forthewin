@@ -11,7 +11,9 @@ class forthewin::adobereaderarch (
   }
 
   if($installer_arch == 'x64') {
-    include forthewin::adobereaderdc_x64
+    contain forthewin::adobereaderdc_x64
+    contain forthewin::adobereader::config_x64
+    Class['forthewin::adobereaderdc_x64'] -> Class['forthewin::adobereader::config_x64']
   } else {
     include forthewin::adobereaderdc
   }
