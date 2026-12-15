@@ -85,16 +85,30 @@ Facter.add("adobeacrobatdc_version") do
   end
 end
 
-Facter.add("is_adobereaderdc_x64_installed") do
+Facter.add('is_adobereader_x64_installed') do
   confine :os do |os|
     os['name'] == 'windows'
   end
+
   setcode do
-    if File.file?('C:/Program Files/Adobe/Acrobat DC/Acrobat/Acrobat.exe')
-        true
-    else
-        false
+    require 'win32/registry'
+    is_reader_x64 = false
+    exe_path = 'C:/Program Files/Adobe/Acrobat DC/Acrobat/Acrobat.exe'
+    reg_path = 'SOFTWARE\Adobe\Adobe Acrobat\DC\Installer'
+
+    if File.file?(exe_path)
+      begin
+        # 0x0100 (KEY_WOW64_64KEY) força a leitura na árvore nativa de 64 bits
+        Win32::Registry::HKEY_LOCAL_MACHINE.open(reg_path, Win32::Registry::KEY_READ | 0x0100) do |reg|
+          package_level = reg['SCAPackageLevel'] rescue nil
+          is_reader_x64 = (package_level == 1)
+        end
+      rescue Win32::Registry::Error
+        is_reader_x64 = false
+      end
     end
+
+    is_reader_x64
   end
 end
 
