@@ -63,58 +63,23 @@ class forthewin::adobereaderdc_x64 (
   $base_install_exec_command = "\"${base_installer}\" /sAll /rs /msi EULA_ACCEPT=YES"
 
 
-if $is_adobereaderdc_installed {
-  # Se abode 32 bits instalado, instala a versão 64 bits
-  exec { $package_title:
-    command => $base_install_exec_command,
-    returns => [0, 3010],
-  }
-} elsif $is_adobereaderdc_x64_installed {
-    # Force downgrade to base version when requested and installed version is greater than target version
-    if $force_downgrade and versioncmp($adobereaderdc_x64_version, $reader_update_version) == 1 {
-
-      $reader_uninstall_title = "${package_title} (uninstall)"
-
-      if $verbose {
-        info("[${trusted[certname]}] reader_uninstall_title = ${reader_uninstall_title}")
-      }
-
-      package { $reader_uninstall_title:
-        name   => $package_name,
-        ensure => absent,
-      }
-
-      exec { $package_title:
-        command => $base_install_exec_command,
-        returns => [0, 3010],
-        require => Package[$reader_uninstall_title],
-      }
-
-    # Update READER only if newer than current version
-    } elsif versioncmp($reader_update_version, $adobereaderdc_x64_version) == 1 {
-
-      $reader_exec_title = "Adobe Reader ${reader_update_version}"
-      $reader_exec_command = "C:\\Windows\\System32\\msiexec.exe /update ${reader_update_installer} /qn"
-
-      if $verbose {
-        info("[${trusted[certname]}] adobereaderdc_x64_version   = ${adobereaderdc_x64_version}")
-        info("[${trusted[certname]}] reader_exec_title   = ${reader_exec_title}")
-        info("[${trusted[certname]}] reader_exec_command = ${reader_exec_command}")
-      }
-
-      exec { $reader_exec_title:
-        command => $reader_exec_command
-      }
-    }
-  } else {
-    # Adobe Reader is not installed - install base version
+if $is_adobereaderdc_x64_installed  {
+ # Se adobe 64 bit instalado, apenas atualiza para a versão mais recente caso seja maior que a instalada
+  if versioncmp($reader_update_version, $adobereaderdc_x64_version) == 1 {
+    $reader_exec_title = "Adobe Reader ${reader_update_version}"
+    $reader_exec_command = "C:\\Windows\\System32\\msiexec.exe /update ${reader_update_installer} /qn"
 
     if $verbose {
-      info("[${trusted[certname]}] language      = ${language}")
-      info("[${trusted[certname]}] package_title = ${package_title}")
-      info("[${trusted[certname]}] package_name  = ${package_name}")
+      info("[${trusted[certname]}] adobereaderdc_x64_version   = ${adobereaderdc_x64_version}")
+      info("[${trusted[certname]}] reader_exec_title   = ${reader_exec_title}")
+      info("[${trusted[certname]}] reader_exec_command = ${reader_exec_command}")
     }
 
+    exec { $reader_exec_title:
+      command => $reader_exec_command
+    }
+  }
+} else {
     exec { $package_title:
       command => $base_install_exec_command,
       returns => [0, 3010],

@@ -85,7 +85,7 @@ Facter.add("adobeacrobatdc_version") do
   end
 end
 
-Facter.add("is_adobereader_x64_installed") do
+Facter.add("is_adobereaderdc_x64_installed") do
   confine :os do |os|
     os['name'] == 'windows'
   end
