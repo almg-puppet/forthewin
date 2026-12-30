@@ -112,7 +112,7 @@ Facter.add("is_adobereaderdc_x64_installed") do
   end
 end
 
-Facter.add("adobereaderdc_x64_version") do
+Facter.add('adobereaderdc_x64_version') do
   confine :os do |os|
     os['name'] == 'windows'
   end
@@ -123,13 +123,18 @@ Facter.add("adobereaderdc_x64_version") do
     script = <<~POWERSHELL
       [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
       $paths = @(
-        'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
-        'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'
+        'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+        'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
       )
-      $app = Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue |
-        Where-Object { $_.DisplayName -like '*Adobe Acrobat*' } |
-        Select-Object -First 1 -ExpandProperty DisplayVersion
-      if ($app) { $app.Trim() }
+      $version = $paths | ForEach-Object {
+        Get-ChildItem -Path $_ -ErrorAction SilentlyContinue | ForEach-Object {
+          $name = $_.GetValue('DisplayName')
+          if ($name -like '*Adobe Acrobat*') {
+            $_.GetValue('DisplayVersion')
+          }
+        }
+      } | Select-Object -First 1
+      if ($version) { $version.ToString().Trim() }
     POWERSHELL
 
     encoded = Base64.strict_encode64(script.encode('UTF-16LE'))
