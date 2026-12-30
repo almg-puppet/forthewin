@@ -129,11 +129,15 @@ Facter.add("adobereaderdc_x64_version") do
       begin
         Win32::Registry::HKEY_LOCAL_MACHINE.open(reg_path, Win32::Registry::KEY_READ | 0x0100) do |reg|
           reg.each_key do |key|
-            subkey = reg.open(key)
-            name = subkey['DisplayName'] rescue nil
-            if name && name.include?('Adobe Acrobat')
-              version = subkey['DisplayVersion'] rescue nil
-              break
+            reg.open(key) do |subkey|
+              name = subkey['DisplayName'] rescue nil
+              next unless name
+
+              safe_name = name.to_s.encode('UTF-8', invalid: :replace, undef: :replace, replace: '')
+              if safe_name.include?('Adobe Acrobat')
+                version = subkey['DisplayVersion'] rescue nil
+                break
+              end
             end
           end
         end
