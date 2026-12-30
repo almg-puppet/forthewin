@@ -118,35 +118,23 @@ Facter.add("adobereaderdc_x64_version") do
   end
 
   setcode do
-    require 'win32/registry'
-    version = nil
-    paths = [
-      'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
-      'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
-    ]
+    require 'base64'
 
-    paths.each do |reg_path|
-      begin
-        Win32::Registry::HKEY_LOCAL_MACHINE.open(reg_path, Win32::Registry::KEY_READ | 0x0100) do |reg|
-          reg.each_key do |key|
-            reg.open(key) do |subkey|
-              name = subkey['DisplayName'] rescue nil
-              next unless name
+    script = <<~POWERSHELL
+      [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+      $paths = @(
+        'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
+        'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'
+      )
+      $app = Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue |
+        Where-Object { $_.DisplayName -like '*Adobe Acrobat*' } |
+        Select-Object -First 1 -ExpandProperty DisplayVersion
+      if ($app) { $app.Trim() }
+    POWERSHELL
 
-              safe_name = name.to_s.encode('UTF-8', invalid: :replace, undef: :replace, replace: '')
-              if safe_name.include?('Adobe Acrobat')
-                version = subkey['DisplayVersion'] rescue nil
-                break
-              end
-            end
-          end
-        end
-      rescue Win32::Registry::Error
-        next
-      end
-      break if version
-    end
-
-    version
+    encoded = Base64.strict_encode64(script.encode('UTF-16LE'))
+    output = Facter::Core::Execution.execute("powershell.exe -NoProfile -NonInteractive -EncodedCommand #{encoded}")
+    version = output.to_s.encode('UTF-8', invalid: :replace, undef: :replace, replace: '').strip
+    version.empty? ? nil : version
   end
 end
